@@ -207,6 +207,9 @@ class wf_crm_webform_preprocess extends wf_crm_webform_base {
         $contributionCallbackQuery['action'] = CRM_Core_Action::description(CRM_Core_Action::PREVIEW);
       }
       $js_vars['contributionCallback'] = url($contributionCallbackUrl, ['query' => $contributionCallbackQuery, 'alias' => TRUE]);
+      // Format used by CRM.formatMoney so line items and totals show the
+      // contribution page currency rather than the site default.
+      $js_vars['moneyFormat'] = CRM_Utils_Money::format(1234.56, $currency);
       // Add payment processor - note we have to search in 2 places because $this->loadMultipageData hasn't been run. Maybe it should be?
       $fid = 'civicrm_1_contribution_1_contribution_payment_processor_id';
       if (!empty($this->enabled[$fid])) {
@@ -625,6 +628,7 @@ class wf_crm_webform_preprocess extends wf_crm_webform_base {
       }
     }
 
+    $currency = $this->contribution_page['currency'] ?? NULL;
     $taxRates = CRM_Core_PseudoConstant::getTaxRates();
     foreach ($this->line_items as $item) {
       $total += $item['line_total'];
@@ -650,7 +654,7 @@ class wf_crm_webform_preprocess extends wf_crm_webform_base {
         $total += $item['tax_amount'];
         $label = $item['label'] . ($item['qty'] > 1 ? " ({$item['qty']})" : '');
         $rows[] = [
-          'data' => [$label, CRM_Utils_Money::format($item['line_total'] + $item['tax_amount'])],
+          'data' => [$label, CRM_Utils_Money::format($item['line_total'] + $item['tax_amount'], $currency)],
           'class' => [$item['element'], 'line-item'],
           'data-amount' => $item['line_total'] + $item['tax_amount'],
           'data-tax' => (float)$itemTaxRate,
@@ -659,14 +663,14 @@ class wf_crm_webform_preprocess extends wf_crm_webform_base {
       else {
         $label = $item['label'] . ($item['qty'] > 1 ? " ({$item['qty']})" : '');
         $rows[] = [
-          'data' => [$label, CRM_Utils_Money::format($item['line_total'])],
+          'data' => [$label, CRM_Utils_Money::format($item['line_total'], $currency)],
           'class' => [$item['element'], 'line-item'],
           'data-amount' => $item['line_total'],
         ];
       }
     }
     $rows[] = [
-      'data' => [t('Total'), CRM_Utils_Money::format($total)],
+      'data' => [t('Total'), CRM_Utils_Money::format($total, $currency)],
       'id' => 'wf-crm-billing-total',
       'data-amount' => $total,
     ];
