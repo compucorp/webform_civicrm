@@ -54,6 +54,12 @@ cj(function($) {
   });
   loadBillingBlock();
 
+  // Use the contribution page currency format when provided, otherwise
+  // CRM.formatMoney falls back to the site default currency.
+  function formatMoney(amount) {
+    return CRM.formatMoney(amount, false, setting.moneyFormat);
+  }
+
   function getTotalAmount() {
     var totalAmount = 0.0;
     $('.line-item:visible', '#wf-crm-billing-items').each(function() {
@@ -66,7 +72,7 @@ cj(function($) {
     var total = 0;
     total = getTotalAmount();
 
-    $('td+td', '#wf-crm-billing-total').html(CRM.formatMoney(total));
+    $('td+td', '#wf-crm-billing-total').html(formatMoney(total));
     if (total > 0) {
       $('#billing-payment-block').show();
     } else {
@@ -80,7 +86,7 @@ cj(function($) {
       var oe = $('#wf-crm-billing-items tbody tr:first').hasClass('odd') ? ' even' : ' odd';
       $('#wf-crm-billing-items tbody').prepend('<tr class="line-item ' + item + oe + '" data-amount="' + amount + '">' +
         '<td>' + label + '</td>' +
-        '<td>' + CRM.formatMoney(amount) + '</td>' +
+        '<td>' + formatMoney(amount) + '</td>' +
       '</tr>');
     }
     else {
@@ -89,7 +95,7 @@ cj(function($) {
       if (tax && tax !== '0') {
         taxPara = 1 + (tax / 100);
       }
-      $('td+td', $lineItem).html(CRM.formatMoney(amount * taxPara));
+      $('td+td', $lineItem).html(formatMoney(amount * taxPara));
       $lineItem.data('amount', amount * taxPara);
     }
     tally();
