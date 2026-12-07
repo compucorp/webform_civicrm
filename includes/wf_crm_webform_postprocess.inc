@@ -1128,6 +1128,11 @@ class wf_crm_webform_postprocess extends wf_crm_webform_base {
                   $params['fee_amount'] = $params['fee_amount'] + (($eventTaxRates[$eid] / 100) * $params['fee_amount']);
                 }
               }
+              // Save the fee in the contribution page currency. Without it
+              // CiviCRM falls back to the site default currency.
+              if (isset($params['fee_amount']) && $params['fee_amount'] !== '' && !empty($this->contribution_page['currency'])) {
+                $params['fee_currency'] = $this->contribution_page['currency'];
+              }
               // Automatic status
               if (empty($params['status_id']) && empty($params['id'])) {
                 $params['status_id'] = 'Registered';
