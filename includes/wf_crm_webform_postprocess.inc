@@ -1083,7 +1083,14 @@ class wf_crm_webform_postprocess extends wf_crm_webform_base {
         'is_test' => 0,
       ]);
       $existing = array_column($existing, 'id', 'event_id');
+      $cancelled = array_keys(wf_crm_apivalues('Participant', 'get', [
+        'return' => ["event_id"],
+        'contact_id' => $cid,
+        'is_test' => 0,
+        'participant_status_id' => 'Cancelled',
+      ]));
       foreach ($p as $e => $params) {
+        $chosen_status = wf_crm_aval($params, 'status_id');
         $remove = [];
         $fid = "civicrm_{$c}_participant_{$e}_participant_event_id";
         // Automatic status - de-selected events will be cancelled if 'disable_unregister' is not selected
@@ -1109,6 +1116,8 @@ class wf_crm_webform_postprocess extends wf_crm_webform_base {
             if (!empty($id_and_type)) {
               list($eid) = explode('-', $id_and_type);
               $params['event_id'] = $eid;
+              // The automatic status of one event is not for the next one.
+              $params['status_id'] = $chosen_status;
               unset($remove[$eid], $params['registered_by_id'], $params['id'], $params['source']);
               // Is existing participant?
               if (!empty($existing[$eid])) {
@@ -1133,8 +1142,12 @@ class wf_crm_webform_postprocess extends wf_crm_webform_base {
               if (isset($params['fee_amount']) && $params['fee_amount'] !== '' && !empty($this->contribution_page['currency'])) {
                 $params['fee_currency'] = $this->contribution_page['currency'];
               }
-              // Automatic status
-              if (empty($params['status_id']) && empty($params['id'])) {
+              // Automatic status. A cancelled registration that is booked again
+              // gets the status of a new one. Left Cancelled, it would look like
+              // a late payment for something that was cancelled, and Membership
+              // Extras keeps it Cancelled then.
+              $is_booked_again = !empty($params['id']) && in_array($params['id'], $cancelled);
+              if (empty($params['status_id']) && (empty($params['id']) || $is_booked_again)) {
                 $params['status_id'] = 'Registered';
                 // Pending payment status
                 if ($this->contributionIsIncomplete && !empty($params['fee_amount'])) {
