@@ -1225,6 +1225,8 @@ class wf_crm_webform_postprocess extends wf_crm_webform_base {
       $paymentIsIncomplete = $this->membershipPaymentIsIncomplete()
         && $this->getMembershipTypeField($params['membership_type_id'], 'minimum_fee');
       $isPaymentPlan = !empty($this->ent['contribution_recur'][1]['id']);
+      // Does the membership keep its end date until the renewal is paid?
+      $isTermWaitingForPayment = FALSE;
 
       if ($paymentIsIncomplete && !empty($existingMembership) && !$isPaymentPlan) {
         // Unpaid one-off renewal: leave the membership exactly as it is, even
@@ -1234,6 +1236,7 @@ class wf_crm_webform_postprocess extends wf_crm_webform_base {
         // abandoned submissions change nothing. When the contribution completes,
         // core grants exactly one term (CRM_Contribute_BAO_Contribution::
         // updateMembershipBasedOnCompletionOfContribution).
+        $isTermWaitingForPayment = TRUE;
         $params['status_id'] = $existingMembership['status_id'];
         // Pass every date explicitly. An empty one (a lifetime membership has no
         // end date) is sent as the API's 'null' marker, otherwise the API would
@@ -1251,11 +1254,11 @@ class wf_crm_webform_postprocess extends wf_crm_webform_base {
             $params['status_id'] = 'Pending';
           }
           elseif ($existingMembership['is_active']) {
-            // Payment plan renewal of an active membership: keep the
-            // long-standing behaviour that membershipextras relies on when it
-            // blocks end-date extension as each instalment is paid.
+            // Payment plan renewal of an active membership: keep the status and
+            // the end date. The first instalment that is paid adds the term.
             $params['status_id'] = $existingMembership['status_id'];
             $params['end_date'] = $existingMembership['end_date'];
+            $isTermWaitingForPayment = TRUE;
           }
           else {
             // Payment plan renewal of an expired membership.
@@ -1301,6 +1304,10 @@ class wf_crm_webform_postprocess extends wf_crm_webform_base {
       $result = wf_civicrm_api('membership', 'create', $params);
 
       if (!empty($result['id'])) {
+        if ($isTermWaitingForPayment) {
+          $this->flagTermWaitingForPayment($result['id']);
+        }
+
         // Issue #2516924 If existing membership create renewal activity
         if (!empty($params['id'])) {
           $membership = $result['values'][$result['id']];
@@ -1323,6 +1330,34 @@ class wf_crm_webform_postprocess extends wf_crm_webform_base {
           }
         }
       }
+    }
+  }
+
+  /**
+   * Tells Membership Extras that the payment of this submission still has to add
+   * a term to the membership.
+   *
+   * With Membership Extras, a payment only moves the end date when it finds this
+   * flag. It is created before the visitor is sent to a payment page, so it is
+   * there when the payment completes. It goes on the payment plan if there is
+   * one, because any of its instalments can be the first one that is paid.
+   *
+   * @param int $membershipId
+   */
+  private function flagTermWaitingForPayment($membershipId) {
+    if (!class_exists('CRM_MembershipExtras_Service_MembershipTermFlag')) {
+      return;
+    }
+
+    $paymentPlanId = wf_crm_aval($this->ent, 'contribution_recur:1:id');
+    if ($paymentPlanId) {
+      CRM_MembershipExtras_Service_MembershipTermFlag::createForPaymentPlan((int) $paymentPlanId, (int) $membershipId, 'webform');
+      return;
+    }
+
+    $contributionId = wf_crm_aval($this->ent, 'contribution:1:id');
+    if ($contributionId) {
+      CRM_MembershipExtras_Service_MembershipTermFlag::createForContribution((int) $contributionId, (int) $membershipId, 'webform');
     }
   }
 
