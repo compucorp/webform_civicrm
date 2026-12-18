@@ -2168,6 +2168,10 @@ class wf_crm_webform_postprocess extends wf_crm_webform_base {
    * @return float
    */
   private function getAmountToCharge($contributionId) {
+    if (empty($contributionId)) {
+      return round($this->totalContribution, 2);
+    }
+
     $contribution = wf_civicrm_api('contribution', 'getsingle', [
       'id' => $contributionId,
       'return' => ['total_amount'],
