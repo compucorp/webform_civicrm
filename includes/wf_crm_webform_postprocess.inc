@@ -2206,6 +2206,32 @@ class wf_crm_webform_postprocess extends wf_crm_webform_base {
   }
 
   /**
+   * Gets the amount of the contribution this submission is paying.
+   *
+   * For a payment plan that is the first instalment, not the total of the
+   * order: the other instalments are their own contributions, paid later.
+   *
+   * @param int $contributionId
+   *
+   * @return float
+   */
+  private function getAmountToCharge($contributionId) {
+    if (empty($contributionId)) {
+      return round($this->totalContribution, 2);
+    }
+
+    $contribution = wf_civicrm_api('contribution', 'getsingle', [
+      'id' => $contributionId,
+      'return' => ['total_amount'],
+    ]);
+    if (!isset($contribution['total_amount'])) {
+      return round($this->totalContribution, 2);
+    }
+
+    return round($contribution['total_amount'], 2);
+  }
+
+  /**
    * Call IPN payment processor to redirect to payment site
    */
   private function submitIPNPayment() {
@@ -2221,7 +2247,7 @@ class wf_crm_webform_postprocess extends wf_crm_webform_base {
 
     $params['contactID'] = $params['contact_id'];
     $params['currency'] = $params['currencyID'] = $this->contribution_page['currency'];
-    $params['total_amount'] = round($this->totalContribution, 2);
+    $params['total_amount'] = $this->getAmountToCharge($params['contributionID']);
     // Some processors want this one way, some want it the other
     $params['amount'] = $params['total_amount'];
 
