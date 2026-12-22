@@ -480,7 +480,7 @@ class wf_crm_webform_postprocess extends wf_crm_webform_base {
         }
         elseif (!empty($event['max_participants']) && $event['count'] > $event['available_places']) {
           if (!empty($event['is_full'])) {
-            form_set_error($eid, '<em>' . $event['title'] . '</em>: ' . $event['event_full_text']);
+            form_set_error($eid, '<em>' . check_plain($event['title']) . '</em>: ' . check_plain($event['event_full_text']));
           }
           else {
             form_set_error($eid, format_plural($event['available_places'],

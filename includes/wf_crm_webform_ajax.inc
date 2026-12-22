@@ -56,6 +56,7 @@ class wf_crm_webform_ajax extends wf_crm_webform_base {
     $this->settings = $this->node->webform_civicrm;
     if (!self::autocompleteAccess($this->node, $fid)) {
       drupal_access_denied();
+      return;
     }
     $this->data = $this->node->webform_civicrm['data'];
     $component = $this->node->webform['components'][$fid];

@@ -85,7 +85,7 @@ cj(function($) {
     if (!$lineItem.length) {
       var oe = $('#wf-crm-billing-items tbody tr:first').hasClass('odd') ? ' even' : ' odd';
       $('#wf-crm-billing-items tbody').prepend('<tr class="line-item ' + item + oe + '" data-amount="' + amount + '">' +
-        '<td>' + label + '</td>' +
+        '<td>' + Drupal.checkPlain(label) + '</td>' +
         '<td>' + formatMoney(amount) + '</td>' +
       '</tr>');
     }
