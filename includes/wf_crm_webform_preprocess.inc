@@ -153,7 +153,7 @@ class wf_crm_webform_preprocess extends wf_crm_webform_base {
     }
     if (!empty($this->ent['contact'][1]['id'])) {
       if ($this->settings['prefix_known']) {
-        $this->form['#prefix'] = wf_crm_aval($this->form, '#prefix', '') . '<div class="webform-civicrm-prefix contact-known">' . nl2br(check_plain($this->replaceTokens($this->settings['prefix_known'], $this->info['contact'][1]['contact'][1]))) . '</div>';
+        $this->form['#prefix'] = wf_crm_aval($this->form, '#prefix', '') . '<div class="webform-civicrm-prefix contact-known">' . nl2br($this->replaceTokens(check_plain($this->settings['prefix_known']), $this->info['contact'][1]['contact'][1])) . '</div>';
       }
       if ($this->settings['message']) {
         $this->showNotYouMessage($this->settings['message'], $this->info['contact'][1]['contact'][1]);
