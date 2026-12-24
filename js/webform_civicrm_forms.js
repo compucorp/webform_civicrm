@@ -357,9 +357,13 @@ var wfCivi = (function ($, D) {
     var value = $el.val(),
       classes = $el.attr('class').replace('text', 'select'),
       id = $el.attr('id'),
-      $form = $el.closest('form');
-    $el.replaceWith('<select id="'+$el.attr('id')+'" name="'+$el.attr('name')+'"' + ' class="' + classes + ' civicrm-processed" data-val="' + value + '"></select>');
-    return $('#' + id, $form).change(function() {
+      $select = $('<select></select>')
+        .attr('id', id)
+        .attr('name', $el.attr('name'))
+        .attr('class', classes + ' civicrm-processed')
+        .attr('data-val', value);
+    $el.replaceWith($select);
+    return $select.change(function() {
       $(this).attr('data-val', '');
     });
   }

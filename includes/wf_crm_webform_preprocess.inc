@@ -114,7 +114,7 @@ class wf_crm_webform_preprocess extends wf_crm_webform_base {
     // Form alterations for unknown contacts
     if (empty($this->ent['contact'][1]['id'])) {
       if ($this->settings['prefix_unknown']) {
-        $this->form['#prefix'] = wf_crm_aval($this->form, '#prefix', '') . '<div class="webform-civicrm-prefix contact-unknown">' . nl2br($this->settings['prefix_unknown']) . '</div>';
+        $this->form['#prefix'] = wf_crm_aval($this->form, '#prefix', '') . '<div class="webform-civicrm-prefix contact-unknown">' . nl2br(filter_xss_admin($this->settings['prefix_unknown'])) . '</div>';
       }
       if ($this->settings['block_unknown_users']) {
         $this->form['submitted']['#access'] = $this->form['actions']['#access'] = FALSE;
@@ -153,7 +153,7 @@ class wf_crm_webform_preprocess extends wf_crm_webform_base {
     }
     if (!empty($this->ent['contact'][1]['id'])) {
       if ($this->settings['prefix_known']) {
-        $this->form['#prefix'] = wf_crm_aval($this->form, '#prefix', '') . '<div class="webform-civicrm-prefix contact-known">' . nl2br($this->replaceTokens($this->settings['prefix_known'], $this->info['contact'][1]['contact'][1])) . '</div>';
+        $this->form['#prefix'] = wf_crm_aval($this->form, '#prefix', '') . '<div class="webform-civicrm-prefix contact-known">' . nl2br($this->replaceTokens(filter_xss_admin($this->settings['prefix_known']), $this->info['contact'][1]['contact'][1])) . '</div>';
       }
       if ($this->settings['message']) {
         $this->showNotYouMessage($this->settings['message'], $this->info['contact'][1]['contact'][1]);
